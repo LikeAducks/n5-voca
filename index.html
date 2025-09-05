@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>JLPT N5 단어 암기장</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            -webkit-tap-highlight-color: transparent; /* 모바일 터치 시 하이라이트 제거 */
+        }
+        .screen {
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .screen.active {
+            display: flex;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .test-item-container {
+            position: relative;
+            overflow: hidden;
+        }
+        .test-item-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            transition: background-color 0.3s ease, transform 0.3s ease;
+            transform: translateX(0);
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        .test-item-content.revealed {
+            background-color: #e0f2fe; /* Tailwind 'sky-100' */
+            transform: translateX(-50px);
+        }
+        .notation {
+            opacity: 0;
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            transition: opacity 0.3s ease;
+            color: #0c4a6e; /* Tailwind 'sky-900' */
+            font-weight: 500;
+        }
+        .test-item-content.revealed + .notation {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div id="app-container" class="max-w-xl mx-auto min-h-screen bg-white shadow-lg">
+
+        <!-- 메인 화면 -->
+        <div id="main-screen" class="screen active flex-col justify-center items-center p-6 min-h-screen space-y-6">
+            <div class="text-center">
+                <h1 class="text-4xl font-bold text-sky-700">N5 단어장</h1>
+                <p class="text-slate-500 mt-2">암기 또는 테스트를 선택하세요.</p>
+            </div>
+            <div class="w-full max-w-xs space-y-4">
+                <button data-target="memorize-day-select-screen" class="main-nav-btn w-full bg-sky-600 text-white font-bold py-4 px-4 rounded-lg shadow-md hover:bg-sky-700 transition-transform transform hover:scale-105 active:scale-100">
+                    암기하기
+                </button>
+                <button data-target="test-range-select-screen" class="main-nav-btn w-full bg-emerald-500 text-white font-bold py-4 px-4 rounded-lg shadow-md hover:bg-emerald-600 transition-transform transform hover:scale-105 active:scale-100">
+                    테스트
+                </button>
+            </div>
+        </div>
+
+        <!-- 암기: 날짜 선택 화면 -->
+        <div id="memorize-day-select-screen" class="screen flex-col p-4 min-h-screen">
+            <header class="flex items-center mb-4 sticky top-0 bg-white py-2">
+                <button class="back-btn p-2 rounded-full hover:bg-slate-100" data-target="main-screen">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                </button>
+                <h2 class="text-xl font-bold mx-auto pr-8">학습할 날짜 선택</h2>
+            </header>
+            <div id="day-select-grid" class="grid grid-cols-4 sm:grid-cols-5 gap-3 text-center">
+                <!-- 날짜 버튼 동적 생성 -->
+            </div>
+        </div>
+
+        <!-- 암기: 단어 목록 화면 -->
+        <div id="memorize-word-list-screen" class="screen flex-col min-h-screen">
+            <header class="flex items-center p-4 sticky top-0 bg-white shadow-sm z-10">
+                <button class="back-btn p-2 rounded-full hover:bg-slate-100" data-target="memorize-day-select-screen">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                </button>
+                <h2 id="word-list-title" class="text-xl font-bold mx-auto pr-8"></h2>
+            </header>
+            <div class="flex-grow p-4">
+                <table class="w-full border-collapse">
+                    <thead class="bg-slate-100">
+                        <tr>
+                            <th class="p-3 text-left font-semibold text-slate-600 border-b-2 border-slate-200">뜻</th>
+                            <th class="p-3 text-left font-semibold text-slate-600 border-b-2 border-slate-200">표기</th>
+                        </tr>
+                    </thead>
+                    <tbody id="word-list-tbody">
+                        <!-- 단어 목록 동적 생성 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- 테스트: 범위 선택 화면 -->
+        <div id="test-range-select-screen" class="screen flex-col p-4 min-h-screen">
+             <header class="flex items-center mb-4 sticky top-0 bg-white py-2">
+                <button class="back-btn p-2 rounded-full hover:bg-slate-100" data-target="main-screen">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                </button>
+                <h2 class="text-xl font-bold mx-auto pr-8">테스트 범위 설정</h2>
+            </header>
+            <div class="flex-grow flex flex-col justify-center items-center px-4 space-y-6">
+                <div class="w-full">
+                    <label for="start-day" class="block font-medium mb-1">시작 일차</label>
+                    <input type="number" id="start-day" min="1" max="30" value="1" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+                </div>
+                <div class="w-full">
+                    <label for="end-day" class="block font-medium mb-1">끝 일차</label>
+                    <input type="number" id="end-day" min="1" max="30" value="1" class="w-full p-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+                </div>
+                <button id="start-test-btn" class="w-full bg-emerald-500 text-white font-bold py-4 px-4 rounded-lg shadow-md hover:bg-emerald-600 transition-transform transform hover:scale-105 active:scale-100">
+                    테스트 시작
+                </button>
+            </div>
+        </div>
+
+        <!-- 테스트: 단어 시험 화면 -->
+        <div id="test-word-list-screen" class="screen flex-col min-h-screen">
+            <header class="flex items-center p-4 sticky top-0 bg-white shadow-sm z-10">
+                <button class="back-btn p-2 rounded-full hover:bg-slate-100" data-target="test-range-select-screen">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+                </button>
+                <h2 id="test-list-title" class="text-xl font-bold mx-auto pr-8">테스트</h2>
+            </header>
+            <div class="p-4 w-full">
+                <p class="text-center text-slate-500 bg-slate-100 p-3 rounded-lg mb-4">단어를 왼쪽으로 밀어서 정답을 확인하세요.</p>
+                <div id="test-list-container" class="space-y-2">
+                    <!-- 테스트 단어 동적 생성 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- CSV 데이터를 여기에 직접 통합합니다 ---
+        const wordsDataCSV = `일차,구분,뜻,표기
+1일차,명사,가을,"秋 (あき)"
+1일차,명사,아침,"朝 (あさ)"
+1일차,명사,아침밥,"朝ご飯 (あさごはん)"
+1일차,명사,모레,あさって
+1일차,명사,"발, 다리","足 (あし)"
+1일차,명사,내일,"明日 (あした)"
+1일차,대명사,"저기, 저쪽",あそこ
+1일차,명사,머리,"頭 (あたま)"
+1일차,대명사,저쪽 (정중),あちら
+1일차,명사,"뒤, 후","後 (あと)"
+1일차,대명사,당신,あなた
+1일차,명사,"형, 오빠","兄 (あに)"
+1일차,명사,"누나, 언니","姉 (あね)"
+1일차,명사,비,"雨 (あめ)"
+1일차,명사,집,"家 (いえ)"
+1일차,의문사,몇 개,いくつ
+1일차,의문사,얼마,いくら
+1일차,명사,연못,"池 (いけ)"
+1일차,명사,의사,"医者 (いしゃ)"
+1일차,명사,의자,いす
+2일차,명사,"하루, 1일","一日 (いちにち)"
+2일차,의문사,언제,いつ
+2일차,명사,개,"犬 (いぬ)"
+2일차,명사,의미,"意味 (いみ)"
+2일차,명사,여동생,"妹 (いもうと)"
+2일차,명사,입구,"入口 (いりぐち)"
+2일차,명사,색,"色 (いろ)"
+2일차,명사,위,"上 (うえ)"
+2일차,명사,노래,"歌 (うた)"
+2일차,명사,바다,"海 (うみ)"
+2일차,명사,옷,"上着 (うわぎ)"
+2일차,명사,그림,"絵 (え)"
+2일차,명사,영화,"映画 (えいが)"
+2일차,명사,영어,"英語 (えいご)"
+2일차,명사,역,"駅 (えき)"
+2일차,명사,연필,"鉛筆 (えんぴつ)"
+2일차,형용사,맛있다,"おいしい (美味しい)"
+2일차,형용사,많다,"多い (おおい)"
+3일차,형용사,크다,"大きい (おおきい)"
+3일차,명사,돈,"お金 (おかね)"
+3일차,명사,아내 (남의),"奥さん (おくさん)"
+3일차,명사,술,"お酒 (おさけ)"
+3일차,명사,할아버지,"おじいさん"
+3일차,명사,아저씨,"おじさん"
+3일차,명사,차,"お茶 (おちゃ)"
+3일차,명사,화장실,"お手洗い (おてあらい)"
+3일차,명사,남편,"夫 (おっと)"
+3일차,명사,그저께,おととい
+3일차,명사,그제,おととい
+3일차,명사,재작년,おととし
+3일차,명사,어른,"大人 (おとな)"
+3일차,명사,배,"お腹 (おなか)"
+3일차,형용사,같다,"同じ (おなじ)"
+3일차,명사,오빠,"お兄さん (おにいさん)"
+3일차,명사,언니,"お姉さん (おねえさん)"
+3일차,명사,할머니,"おばあさん"
+3일차,명사,아주머니,"おばさん"
+4일차,명사,목욕,"お風呂 (おふろ)"
+4일차,명사,도시락,"お弁当 (おべんとう)"
+4일차,형용사,무겁다,"重い (おもい)"
+4일차,형용사,재미있다,"おもしろい"
+4일차,명사,음악,"音楽 (おんがく)"
+4일차,명사,여자,"女 (おんな)"
+4일차,명사,여자아이,"女の子 (おんなのこ)"
+4일차,명사,외국,"外国 (がいこく)"
+4일차,명사,외국인,"外国人 (がいこくじん)"
+4일차,명사,회사,"会社 (かいしゃ)"
+4일차,명사,계단,"階段 (かいだん)"
+4일차,명사,쇼핑,"買(い)物 (かいもの)"
+4일차,명사,얼굴,"顔 (かお)"
+4일차,명사,열쇠,"鍵 (かぎ)"
+4일차,명사,학생,"学生 (がくせい)"
+4일차,명사,우산,"傘 (かさ)"
+4일차,명사,바람,"風 (かぜ)"
+4일차,명사,감기,"風邪 (かぜ)"
+4일차,명사,가족,"家族 (かぞく)"
+5일차,명사,학교,"学校 (がっこう)"
+5일차,명사,모퉁이,"角 (かど)"
+5일차,명사,가방,かばん
+5일차,명사,꽃병,"花瓶 (かびん)"
+5일차,명사,종이,"紙 (かみ)"
+5일차,명사,몸,"体 (からだ)"
+5일차,형용사,맵다,"辛い (からい)"
+5일차,형용사,가볍다,"軽い (かるい)"
+5일차,명사,강,"川 (かわ)"
+5일차,명사,한자,"漢字 (かんじ)"
+5일차,명사,나무,"木 (き)"
+5일차,형용사,노랗다,"黄色い (きいろい)"
+5일차,형용사,더럽다,"汚い (きたない)"
+5일차,명사,찻집,"喫茶店 (きっさてん)"
+5일차,명사,우표,"切手 (きって)"
+5일차,명사,표,"切符 (きっぷ)"
+5일차,명사,어제,きのう
+5일차,명사,9,"九 (きゅう)"
+5일차,명사,소고기,"牛肉 (ぎゅうにく)"
+6일차,명사,우유,"牛乳 (ぎゅうにゅう)"
+6일차,명사,오늘,きょう
+6일차,명사,교실,"教室 (きょうしつ)"
+6일차,명사,형제,"兄弟 (きょうだい)"
+6일차,명사,작년,きょねん
+6일차,형용사,싫다,"嫌い (きらい)"
+6일차,명사,은행,"銀行 (ぎんこう)"
+6일차,명사,약,"薬 (くすり)"
+6일차,명사,과일,"果物 (くだもの)"
+6일차,명사,입,"口 (くち)"
+6일차,명사,구두,"靴 (くつ)"
+6일차,명사,양말,"靴下 (くつした)"
+6일차,명사,나라,"国 (くに)"
+6일차,형용사,어둡다,"暗い (くらい)"
+6일차,명사,자동차,"車 (くるま)"
+6일차,형용사,검다,"黒い (くろい)"
+6일차,명사,경찰,"警察 (けいさつ)"
+6일차,명사,아침,けさ
+6일차,명사,현관,"玄関 (げんかん)"
+7일차,형용사,건강하다,"元気 (げんき)"
+7일차,수사,5,五 (ご)
+7일차,명사,공원,"公園 (こうえん)"
+7일차,명사,파출소,"交番 (こうばん)"
+7일차,명사,목소리,"声 (こえ)"
+7일차,대명사,"여기, 이쪽",ここ
+7일차,수사,9,九 (ここのつ)
+7일차,대명사,이쪽 (정중),こちら
+7일차,명사,올해,ことし
+7일차,명사,말,"言葉 (ことば)"
+7일차,명사,아이,"子供 (こども)"
+7일차,명사,밥,"ご飯 (ごはん)"
+7일차,대명사,이것,これ
+7일차,부사,요즘,このごろ
+7일차,명사,저녁밥,"晩ご飯 (ばんごはん)"
+7일차,명사,지갑,"財布 (さいふ)"
+7일차,명사,생선,"魚 (さかな)"
+7일차,명사,내후년,さらいねん
+7일차,수사,3,三 (さん)
+8일차,명사,산책,"散歩 (さんぽ)"
+8일차,수사,4,四 (し)
+8일차,명사,시간,"時間 (じかん)"
+8일차,명사,일,"仕事 (しごと)"
+8일차,명사,사전,"辞書 (じしょ)"
+8일차,형용사,조용하다,"静か (しずか)"
+8일차,명사,아래,"下 (した)"
+8일차,수사,7,七 (しち)
+8일차,명사,질문,"質問 (しつもん)"
+8일차,명사,자전거,"自転車 (じてんしゃ)"
+8일차,명사,자동차,"自動車 (じどうしゃ)"
+8일차,명사,숙제,"宿題 (しゅくだい)"
+8일차,형용사,잘하다,"上手 (じょうず)"
+8일차,형용사,튼튼하다,"丈夫 (じょうぶ)"
+8일차,명사,간장,"醬油 (しょうゆ)"
+8일차,명사,식당,"食堂 (しょくどう)"
+8일차,명사,신문,"新聞 (しんぶん)"
+8일차,명사,수요일,"水曜日 (すいようび)"
+8일차,형용사,시원하다,"涼しい (すずしい)"
+9일차,명사,숫자,"数字 (すうじ)"
+9일차,명사,의자,いす
+9일차,명사,스포츠,スポーツ
+9일차,명사,바지,ズボン
+9일차,명사,슬리퍼,スリッパ
+9일차,명사,책상,"机 (つくえ)"
+9일차,명사,담배,たばこ
+9일차,명사,음식,"食べ物 (たべもの)"
+9일차,명사,계란,"卵 (たまご)"
+9일차,명사,생일,"誕生日 (たんじょうび)"
+9일차,명사,작다,"小さい (ちいさい)"
+9일차,명사,가깝다,"近い (ちかい)"
+9일차,명사,지하철,"地下鉄 (ちかてつ)"
+9일차,명사,지도,"地図 (ちず)"
+9일차,명사,아버지,"父 (ちち)"
+9일차,명사,차,"茶色 (ちゃいろ)"
+9일차,명사,책상,"机 (つくえ)"
+9일차,명사,다음,"次 (つぎ)"
+9일차,형용사,차갑다,"冷たい (つめたい)"
+10일차,형용사,강하다,"強い (つよい)"
+10일차,명사,손,"手 (て)"
+10일차,명사,테이블,テーブル
+10일차,명사,테이프,テープ
+10일차,명사,출구,"出口 (でぐち)"
+10일차,명사,테스트,テスト
+10일차,명사,백화점,デパート
+10일차,명사,텔레비전,テレビ
+10일차,명사,날씨,"天気 (てんき)"
+10일차,명사,전기,"電気 (でんき)"
+10일차,명사,전차,"電車 (でんしゃ)"
+10일차,명사,전화,"電話 (でんわ)"
+10일차,명사,문,"戸 (と)"
+10일차,수사,10,十 (とお)
+10일차,명사,화장실,トイレ
+10일차,의문사,어떻게,どう
+10일차,의문사,왜,どうして
+10일차,부사,고맙습니다,どうも
+10일차,명사,친구,"友達 (ともだち)"
+11일차,명사,새,"鳥 (とり)"
+11일차,명사,닭고기,"鶏肉 (とりにく)"
+11일차,명사,안,"中 (なか)"
+11일차,형용사,길다,"長い (ながい)"
+11일차,명사,여름,"夏 (なつ)"
+11일차,명사,여름방학,"夏休み (なつやすみ)"
+11일차,명사,이름,"名前 (なまえ)"
+11일차,명사,고기,"肉 (にく)"
+11일차,명사,서쪽,"西 (にし)"
+11일차,명사,짐,"荷物 (にもつ)"
+11일차,명사,뉴스,ニュース
+11일차,명사,정원,"庭 (にわ)"
+11일차,명사,넥타이,ネクタイ
+11일차,명사,고양이,"猫 (ねこ)"
+11일차,명사,노트,ノート
+11일차,명사,음료,"飲み物 (のみもの)"
+11일차,명사,이,"歯 (は)"
+11일차,명사,파티,パーティー
+11일차,명사,재떨이,"灰皿 (はいざら)"
+12일차,명사,상자,"箱 (はこ)"
+12일차,명사,다리,"橋 (はし)"
+12일차,명사,젓가락,"箸 (はし)"
+12일차,명사,버스,バス
+12일차,수사,20,二十歳 (はたち)
+12일차,명사,일,"働き (はたらき)"
+12일차,수사,8,八 (はち)
+12일차,명사,꽃,"花 (はな)"
+12일차,명사,코,"鼻 (はな)"
+12일차,명사,이야기,"話 (はなし)"
+12일차,명사,어머니,"母 (はは)"
+12일차,형용사,빠르다,"早い (はやい)"
+12일차,명사,봄,"春 (はる)"
+12일차,명사,빵,パン
+12일차,명사,손수건,ハンカチ
+12일차,명사,숫자,"番号 (ばんごう)"
+12일차,명사,저녁,"晩 (ばん)"
+12일차,명사,낮,"昼 (ひる)"
+12일차,명사,점심밥,"昼ご飯 (ひるごはん)"
+13일차,명사,사람,"人 (ひと)"
+13일차,수사,1,一つ (ひとつ)
+13일차,명사,한달,一月 (ひとつき)
+13일차,명사,혼자,"一人 (ひとり)"
+13일차,수사,100,百 (ひゃく)
+13일차,명사,병원,"病院 (びょういん)"
+13일차,형용사,넓다,"広い (ひろい)"
+13일차,명사,봉투,"封筒 (ふうとう)"
+13일차,명사,수영장,プール
+13일차,명사,포크,フォーク
+13일차,명사,옷,"服 (ふく)"
+13일차,명사,돼지고기,"豚肉 (ぶたにく)"
+13일차,수사,2,二つ (ふたつ)
+13일차,명사,이틀,二日 (ふつか)
+13일차,형용사,굵다,"太い (ふとい)"
+13일차,명사,겨울,"冬 (ふゆ)"
+13일차,명사,겨울방학,"冬休み (ふゆやすみ)"
+13일차,명사,페이지,ページ
+13일차,형용사,서투르다,"下手 (へた)"
+14일차,명사,침대,ベッド
+14일차,명사,애완동물,ペット
+14일차,명사,방,"部屋 (へや)"
+14일차,명사,주변,"辺 (へん)"
+14일차,명사,펜,ペン
+14일차,명사,공부,"勉強 (べんきょう)"
+14일차,형용사,편리하다,"便利 (べんり)"
+14일차,명사,모자,"帽子 (ぼうし)"
+14일차,명사,볼펜,ボールペン
+14일차,대명사,외,ほか
+14일차,명사,주머니,ポケット
+14일차,명사,단추,ボタン
+14일차,명사,호텔,ホテル
+14일차,명사,책,"本 (ほん)"
+14일차,명사,책장,"本棚 (ほんだな)"
+14일차,부사,정말,ほんとうに
+14일차,명사,가게,"店 (みせ)"
+14일차,명사,길,"道 (みち)"
+14일차,수사,3,三日 (みっか)
+15일차,수사,3,三つ (みっつ)
+15일차,명사,여러분,"皆さん (みなさん)"
+15일차,명사,남쪽,"南 (みなみ)"
+15일차,명사,귀,"耳 (みみ)"
+15일차,명사,눈,"目 (め)"
+15일차,명사,안경,"眼鏡 (めがね)"
+15일차,부사,이제,もう
+15일차,부사,다시한번,もう一度
+15일차,명사,목요일,"木曜日 (もくようび)"
+15일차,명사,물건,"物 (もの)"
+15일차,명사,문,"門 (もん)"
+15일차,명사,문제,"問題 (もんだい)"
+15일차,명사,채소,"野菜 (やさい)"
+15일차,형용사,친절하다,"やさしい"
+15일차,형용사,싸다,"安い (やすい)"
+15일차,명사,휴일,"休み (やすみ)"
+15일차,수사,8,八つ (やっつ)
+15일차,명사,산,"山 (やま)"
+15일차,명사,저녁,"夕方 (ゆうがた)"
+16일차,명사,저녁밥,"夕飯 (ゆうはん)"
+16일차,명사,우체국,"郵便局 (ゆうびんきょく)"
+16일차,명사,어젯밤,ゆうべ
+16일차,명사,유명,"有名 (ゆうめい)"
+16일차,명사,눈,"雪 (ゆき)"
+16일차,부사,천천히,ゆっくり
+16일차,수사,8,八日 (ようか)
+16일차,명사,옷,"洋服 (ようふく)"
+16일차,명사,옆,"横 (よこ)"
+16일차,수사,4,四日 (よっか)
+16일차,수사,4,四つ (よっつ)
+16일차,명사,밤,"夜 (よる)"
+16일차,형용사,약하다,"弱い (よわい)"
+16일차,명사,내년,らいねん
+16일차,명사,내주,らいしゅう
+16일차,명사,내월,らいげつ
+16일차,명사,라디오,ラジオ
+16일차,명사,유학생,"留学生 (りゅうがくせい)"
+16일차,명사,양친,"両親 (りょうしん)"
+17일차,명사,요리,"料理 (りょうり)"
+17일차,명사,여행,"旅行 (りょこう)"
+17일차,명사,냉장고,"冷蔵庫 (れいぞうこ)"
+17일차,명사,레코드,レコード
+17일차,명사,레스토랑,レストラン
+17일차,명사,연습,"練習 (れんしゅう)"
+17일차,명사,복도,"廊下 (ろうか)"
+17일차,수사,6,六 (ろく)
+17일차,명사,와이셔츠,ワイシャツ
+17일차,명사,나,"私 (わたし)"
+17일차,형용사,나쁘다,"悪い (わるい)"
+17일차,동사,만나다,"会う (あう)"
+17일차,동사,열다,"開く (あく)"
+17일차,동사,열다,"開ける (あける)"
+17일차,동사,주다,"あげる"
+17일차,동사,놀다,"遊ぶ (あそぶ)"
+17일차,동사,목욕하다,"浴びる (あびる)"
+17일차,동사,빨다,"洗う (あらう)"
+17일차,동사,있다,"ある"
+18일차,동사,걷다,"歩く (あるく)"
+18일차,동사,말하다,"言う (いう)"
+18일차,동사,가다,"行く (いく)"
+18일차,동사,필요하다,"いる (要る)"
+18일차,동사,넣다,"入れる (いれる)"
+18일차,동사,있다,"いる (居る)"
+18일차,동사,노래하다,"歌う (うたう)"
+18일차,동사,태어나다,"生まれる (うまれる)"
+18일차,동사,팔다,"売る (うる)"
+18일차,동사,일어나다,"起きる (おきる)"
+18일차,동사,두다,"置く (おく)"
+18일차,동사,보내다,"送る (おくる)"
+18일차,동사,누르다,"押す (おす)"
+18일차,동사,가르치다,"教える (おしえる)"
+18일차,동사,기억하다,"覚える (おぼえる)"
+18일차,동사,헤엄치다,"泳ぐ (およぐ)"
+18일차,동사,내리다,"降りる (おりる)"
+18일차,동사,끝나다,"終わる (おわる)"
+18일차,동사,사다,"買う (かう)"
+18일차,동사,돌려주다,"返す (かえす)"
+19일차,동사,돌아가다,"帰る (かえる)"
+19일차,동사,걸리다,"かかる"
+19일차,동사,쓰다,"書く (かく)"
+19일차,동사,빌려주다,"貸す (かす)"
+19일차,동사,쓰다,"かぶる (被る)"
+19일차,동사,빌리다,"借りる (かりる)"
+19일차,동사,사라지다,"消える (きえる)"
+19일차,동사,끄다,"消す (けす)"
+19일차,동사,듣다,"聞く (きく)"
+19일차,동사,자르다,"切る (きる)"
+19일차,동사,입다,"着る (きる)"
+19일차,동사,오다,"来る (くる)"
+19일차,동사,대답하다,"答える (こたえる)"
+19일차,동사,곤란하다,"困る (こまる)"
+19일차,동사,피다,"咲く (さく)"
+19일차,동사,만들다,"作る (つくる)"
+19일차,동사,잠그다,"閉まる (しまる)"
+19일차,동사,닫다,"閉める (しめる)"
+19일차,동사,알다,"知る (しる)"
+20일차,동사,피우다,"吸う (すう)"
+20일차,동사,살다,"住む (すむ)"
+20일차,동사,앉다,"座る (すわる)"
+20일차,동사,내다,"出す (だす)"
+20일차,동사,서다,"立つ (たつ)"
+20일차,동사,부탁하다,"頼む (たのむ)"
+20일차,동사,먹다,"食べる (たべる)"
+20일차,동사,다르다,"違う (ちがう)"
+20일차,동사,사용하다,"使う (つかう)"
+20일차,동사,피곤하다,"疲れる (つかれる)"
+20일차,동사,도착하다,"着く (つく)"
+20일차,동사,만들다,"作る (つくる)"
+20일차,동사,켜다,"つける"
+20일차,동사,근무하다,"勤める (つとめる)"
+20일차,동사,나가다,"出かける (でかける)"
+20일차,동사,할수있다,"できる"
+20일차,동사,나가다,"出る (でる)"
+20일차,동사,날다,"飛ぶ (とぶ)"
+20일차,동사,멈추다,"止まる (とまる)"
+21일차,동사,찍다,"撮る (とる)"
+21일차,동사,울다,"鳴く (なく)"
+21일차,동사,배우다,"習う (ならう)"
+21일차,동사,늘어놓다,"並べる (ならべる)"
+21일차,동사,되다,"なる"
+21일차,동사,벗다,"脱ぐ (ぬぐ)"
+21일차,동사,자다,"寝る (ねる)"
+21일차,동사,오르다,"登る (のぼる)"
+21일차,동사,마시다,"飲む (のむ)"
+21일차,동사,타다,"乗る (のる)"
+21일차,동사,들어가다,"入る (はいる)"
+21일차,동사,신다,"はく (履く)"
+21일차,동사,시작되다,"始まる (はじまる)"
+21일차,동사,달리다,"走る (はしる)"
+21일차,동사,일하다,"働く (はたらく)"
+21일차,동사,이야기하다,"話す (はなす)"
+21일차,동사,붙이다,"張る (はる)"
+21일차,동사,갬,"晴れる (はれる)"
+22일차,동사,당기다,"引く (ひく)"
+22일차,동사,연주하다,"弾く (ひく)"
+22일차,동사,불다,"吹く (ふく)"
+22일차,동사,내리다,"降る (ふる)"
+22일차,동사,구부리다,"曲がる (まがる)"
+22일차,동사,기다리다,"待つ (まつ)"
+22일차,동사,닦다,"磨く (みがく)"
+22일차,동사,보이다,"見せる (みせる)"
+22일차,동사,보다,"見る (みる)"
+22일차,동사,들다,"持つ (もつ)"
+22일차,동사,쉬다,"休む (やすむ)"
+22일차,동사,부르다,"呼ぶ (よぶ)"
+22일차,동사,읽다,"読む (よむ)"
+22일차,동사,알다,"分かる (わかる)"
+22일차,동사,잊다,"忘れる (わすれる)"
+22일차,동사,건네다,"渡す (わたす)"
+22일차,동사,건너다,"渡る (わたる)"
+22일차,부사,아직,まだ
+22일차,부사,곧장,まっすぐ
+23일차,형용사,파랗다,"青い (あおい)"
+23일차,형용사,빨갛다,"赤い (あかい)"
+23일차,형용사,밝다,"明るい (あかるい)"
+23일차,형용사,따뜻하다,"暖かい (あたたかい)"
+23일차,형용사,새롭다,"新しい (あたらしい)"
+23일차,형용사,덥다,"暑い (あつい)"
+23일차,형용사,두껍다,"厚い (あつい)"
+23일차,형용사,위험하다,"危ない (あぶない)"
+23일차,형용사,달다,"甘い (あまい)"
+23일차,부사,별로,あまり
+23일차,형용사,좋다,"いい (良い)"
+23일차,부사,얼마나,いくら
+23일차,부사,함께,いっしょに
+23일차,부사,언제나,いつも
+23일차,형용사,시끄럽다,"うるさい (煩い)"
+23일차,형용사,기쁘다,"嬉しい (うれしい)"
+23일차,형용사,얇다,"薄い (うすい)"
+23일차,부사,많이,たくさん
+24일차,부사,아마,たぶん
+24일차,부사,조금,ちょっと
+24일차,부사,다음으로,つぎに
+24일차,형용사,재미없다,"つまらない"
+24일차,형용사,멀다,"遠い (とおい)"
+24일차,부사,때때로,ときどき
+24일차,의문사,어디,どこ
+24일차,부사,어느쪽,どちら
+24일차,부사,매우,とても
+24일차,의문사,어느,どの
+24일차,부사,어떻게,どうやって
+24일차,부사,처음으로,はじめて
+24일차,명사,20일,二十日 (はつか)
+24일차,명사,꽃구경,"花見 (はなみ)"
+24일차,명사,반,"半分 (はんぶん)"
+24일차,부사,항상,いつも
+24일차,명사,비행기,"飛行機 (ひこうき)"
+24일차,명사,왼쪽,"左 (ひだり)"
+24일차,형용사,한가하다,"暇 (ひま)"
+25일차,형용사,춥다,"寒い (さむい)"
+25일차,형용사,낡다,"古い (ふるい)"
+25일차,형용사,나쁘다,"下手 (へた)"
+25일차,형용사,원하다,"欲しい (ほしい)"
+25일차,형용사,가늘다,"細い (ほそい)"
+25일차,부사,먼저,まず
+25일차,형용사,맛없다,"まずい"
+25일차,부사,또,また
+25일차,명사,오른쪽,"右 (みぎ)"
+25일차,형용사,짧다,"短い (みじかい)"
+25일차,명사,물,"水 (みず)"
+25일차,부사,모두,みんな
+25일차,명사,메일,メール
+25일차,형용사,어렵다,"難しい (むずかしい)"
+25일차,형용사,젊다,"若い (わかい)"
+25일차,대명사,나,わたし
+25일차,부사,천천히,ゆっくり
+25일차,명사,지난밤,ゆうべ
+26일차,형용사,유명하다,"有名 (ゆうめい)"
+26일차,명사,옆,"横 (よこ)"
+26일차,부사,잘,よく
+26일차,명사,라디오,ラジオ
+26일차,명사,숙제,"宿題 (しゅくだい)"
+26일차,명사,아침밥,"朝ご飯 (あさごはん)"
+26일차,명사,내일,"明日 (あした)"
+26일차,명사,머리,"頭 (あたま)"
+26일차,명사,저쪽,あちら
+26일차,부사,가장,いちばん
+26일차,명사,언니,"お姉さん (おねえさん)"
+26일차,명사,계단,"階段 (かいだん)"
+26일차,명사,감기,"風邪 (かぜ)"
+26일차,명사,아내,"家内 (かない)"
+26일차,명사,교실,"教室 (きょうしつ)"
+26일차,부사,꽤,かなり
+26일차,부사,반드시,かならず
+26일차,부사,더욱,もっと
+26일차,부사,천천히,ゆっくり
+27일차,연체사,저,あの
+27일차,연체사,이,この
+27일차,연체사,그,その
+27일차,연체사,어느,どの
+27일차,기타,"~정도, ~쯤","~くらい/ぐらい"
+27일차,기타,~씩,~ずつ
+27일차,기타,"~만, ~뿐",~だけ
+27일차,기타,"하지만, 그렇지만",でも
+27일차,외래어,아파트,アパート
+27일차,외래어,엘리베이터,エレベーター
+27일차,외래어,컵,カップ
+27일차,외래어,카메라,カメラ
+27일차,외래어,"캘린더, 달력",カレンダー
+27일차,외래어,기타,ギター
+27일차,외래어,"클래스, 반",クラス
+27일차,외래어,유리컵,グラス
+27일차,외래어,코트,コート
+27일차,외래어,커피,コーヒー
+27일차,외래어,컵,コップ
+27일차,외래어,복사,コピー
+28일차,외래어,셔츠,シャツ
+28일차,외래어,샤워,シャワー
+28일차,외래어,스커트,スカート
+28일차,외래어,스웨터,セーター
+28일차,외래어,비누,"石鹸 (せっけん)"
+28일차,외래어,양복,背広 (せびろ)
+28일차,외래어,택시,タクシー
+28일차,외래어,테니스,テニス
+28일차,외래어,나이프,ナイフ
+28일차,외래어,넥타이,ネクタイ
+28일차,외래어,노트북,ノートパソコン
+28일차,외래어,버스,バス
+28일차,외래어,버터,バター
+28일차,외래어,파티,パーティー
+28일차,외래어,빵,パン
+28일차,외래어,손수건,ハンカチ
+28일차,외래어,비행기,"飛行機 (ひこうき)"
+28일차,외래어,침대,ベッド
+28일차,외래어,펜,ペン
+28일차,외래어,볼펜,ボールペン
+29일차,외래어,주머니,ポケット
+29일차,외래어,포스트,ポスト
+29일차,외래어,단추,ボタン
+29일차,외래어,호텔,ホテル
+29일차,외래어,성냥,マッチ
+29일차,외래어,미터,メートル
+29일차,외래어,안경,"眼鏡 (めがね)"
+29일차,외래어,메뉴,メニュー
+29일차,외래어,문제,"問題 (もんだい)"
+29일차,외래어,가게,"店 (みせ)"
+29일차,외래어,라디오,ラジオ
+29일차,외래어,유학생,"留学生 (りゅうがくせい)"
+29일차,외래어,요리,"料理 (りょうり)"
+29일차,외래어,레스토랑,レストラン
+29일차,외래어,와이셔츠,ワイシャツ
+29일차,외래어,제로,ゼロ
+29일차,명사,지난달,"先月 (せんげつ)"
+29일차,명사,지난주,"先週 (せんしゅう)"
+29일차,명사,선생님,"先生 (せんせい)"
+29일차,명사,전부,"全部 (ぜんぶ)"
+29일차,명사,청소,"掃除 (そうじ)"
+30일차,대명사,거기,そこ
+30일차,대명사,그쪽 (정중),そちら
+30일차,명사,밖,"外 (そと)"
+30일차,대명사,그것,それ
+30일차,명사,대학,"大学 (だいがく)"
+30일차,명사,대사관,"大使館 (たいしかん)"
+30일차,형용사,괜찮다,"大丈夫 (だいじょうぶ)"
+30일차,형용사,좋아하다,"大好き (だいすき)"
+30일차,형용사,소중하다,"大切 (たいせつ)"
+30일차,명사,부엌,"台所 (だいどころ)"
+30일차,형용사,큰일이다,"大変 (たいへん)"
+30일차,부사,높이,高く (たかく)
+30일차,명사,담배,たばこ
+30일차,명사,아마,たぶん
+30일차,명사,음식,"食べ物 (たべもの)"
+30일차,명사,계란,"卵 (たまご)"
+30일차,의문사,누구,だれ
+30일차,의문사,누군가,だれか
+30일차,명사,생일,"誕生日 (たんじょうび)"`;
+
+        // --- 상태 변수 ---
+        let wordsData = [];
+        const TOTAL_DAYS = 30;
+
+        // --- DOM 요소 ---
+        const screens = document.querySelectorAll('.screen');
+        const mainNavBtns = document.querySelectorAll('.main-nav-btn');
+        const backBtns = document.querySelectorAll('.back-btn');
+        const daySelectGrid = document.getElementById('day-select-grid');
+        const wordListTitle = document.getElementById('word-list-title');
+        const wordListTbody = document.getElementById('word-list-tbody');
+        const startDayInput = document.getElementById('start-day');
+        const endDayInput = document.getElementById('end-day');
+        const startTestBtn = document.getElementById('start-test-btn');
+        const testListTitle = document.getElementById('test-list-title');
+        const testListContainer = document.getElementById('test-list-container');
+
+        // --- 화면 전환 로직 ---
+        function showScreen(screenId) {
+            screens.forEach(screen => screen.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        // --- 데이터 파싱 ---
+        function parseIntegratedData() {
+            try {
+                wordsData = parseCSV(wordsDataCSV);
+                initializeApp();
+            } catch (error) {
+                console.error("내장된 단어장 데이터를 파싱하는 데 실패했습니다:", error);
+                document.getElementById('main-screen').innerHTML = `<h1 class="text-xl font-bold text-red-700">오류 발생</h1><p class="text-slate-500 mt-2">데이터를 처리할 수 없습니다.</p>`;
+            }
+        }
+
+        function parseCSV(text) {
+            const lines = text.trim().replace(/\r/g, '').split('\n');
+            const header = lines.shift().split(',').map(h => h.trim());
+            return lines.map(line => {
+                const values = [];
+                let current = '';
+                let inQuote = false;
+                for (let i = 0; i < line.length; i++) {
+                    const char = line[i];
+                    if (char === '"' && (i === 0 || line[i-1] !== '\\')) {
+                        inQuote = !inQuote;
+                    } else if (char === ',' && !inQuote) {
+                        values.push(current.trim());
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                values.push(current.trim());
+                const obj = {};
+                header.forEach((key, i) => {
+                    let value = values[i] || '';
+                    if (value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
+                    obj[key] = value;
+                });
+                return obj;
+            }).filter(word => word['일차'] && word['뜻'] && word['표기']);
+        }
+
+        // --- 초기화 ---
+        function initializeApp() {
+            setupMemorizeDaySelect();
+            setupEventListeners();
+        }
+
+        // --- 이벤트 리스너 설정 ---
+        function setupEventListeners() {
+            mainNavBtns.forEach(btn => btn.addEventListener('click', () => showScreen(btn.dataset.target)));
+            backBtns.forEach(btn => btn.addEventListener('click', () => showScreen(btn.dataset.target)));
+            startTestBtn.addEventListener('click', handleStartTest);
+        }
+
+        // --- 암기 화면 로직 ---
+        function setupMemorizeDaySelect() {
+            daySelectGrid.innerHTML = '';
+            for (let i = 1; i <= TOTAL_DAYS; i++) {
+                const dayBtn = document.createElement('button');
+                dayBtn.className = 'day-btn p-4 border rounded-lg shadow-sm bg-white hover:bg-sky-100 hover:border-sky-400 transition active:scale-95';
+                dayBtn.textContent = `${i}일차`;
+                dayBtn.dataset.day = i;
+                dayBtn.addEventListener('click', () => showWordsForDay(i));
+                daySelectGrid.appendChild(dayBtn);
+            }
+        }
+
+        function showWordsForDay(day) {
+            wordListTitle.textContent = `${day}일차 단어`;
+            const dailyWords = wordsData.filter(word => word['일차'] === `${day}일차`);
+            wordListTbody.innerHTML = dailyWords.length ? dailyWords.map(word => `
+                <tr class="border-b border-slate-100">
+                    <td class="p-3 text-slate-700">${word['뜻']}</td>
+                    <td class="p-3 text-sky-800 font-medium">${word['표기']}</td>
+                </tr>
+            `).join('') : '<tr><td colspan="2" class="text-center p-4">해당 날짜의 단어가 없습니다.</td></tr>';
+            showScreen('memorize-word-list-screen');
+        }
+
+        // --- 테스트 화면 로직 ---
+        function handleStartTest() {
+            const start = parseInt(startDayInput.value);
+            const end = parseInt(endDayInput.value);
+
+            if (isNaN(start) || isNaN(end) || start < 1 || end > TOTAL_DAYS || start > end) {
+                alert('유효한 날짜 범위를 입력해주세요 (1-30).');
+                return;
+            }
+            
+            let testWords = [];
+            for (let i = start; i <= end; i++) {
+                testWords.push(...wordsData.filter(word => word['일차'] === `${i}일차`));
+            }
+
+            for (let i = testWords.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [testWords[i], testWords[j]] = [testWords[j], testWords[i]];
+            }
+            displayTestWords(testWords, start, end);
+        }
+        
+        function displayTestWords(words, start, end) {
+            testListTitle.textContent = `테스트 (${start}일차 ~ ${end}일차)`;
+            testListContainer.innerHTML = words.length ? words.map(word => `
+                <div class="test-item-container bg-white border border-slate-200 rounded-lg shadow-sm">
+                    <div class="test-item-content p-4">
+                        <span class="meaning text-slate-700">${word['뜻']}</span>
+                    </div>
+                    <span class="notation">${word['표기']}</span>
+                </div>
+            `).join('') : '<p class="text-center text-slate-500">테스트할 단어가 없습니다.</p>';
+
+            testListContainer.querySelectorAll('.test-item-content').forEach(el => addSwipeListenerToTestItem(el));
+            showScreen('test-word-list-screen');
+        }
+
+        function addSwipeListenerToTestItem(element) {
+            let touchstartX = 0;
+            let isRevealed = false;
+
+            const reveal = () => {
+                element.classList.add('revealed');
+                isRevealed = true;
+            };
+
+            const hide = () => {
+                element.classList.remove('revealed');
+                isRevealed = false;
+            };
+
+            element.addEventListener('click', () => {
+                isRevealed ? hide() : reveal();
+            });
+
+            element.addEventListener('touchstart', e => touchstartX = e.changedTouches[0].screenX, { passive: true });
+            
+            element.addEventListener('touchmove', e => {
+                if (touchstartX === 0) return;
+                let deltaX = e.changedTouches[0].screenX - touchstartX;
+                if (deltaX < -30) reveal();
+                if (deltaX > 30) hide();
+            }, { passive: true });
+
+            element.addEventListener('touchend', () => touchstartX = 0);
+        }
+
+        // --- 앱 시작 ---
+        parseIntegratedData();
+    });
+    </script>
+</body>
+</html>
